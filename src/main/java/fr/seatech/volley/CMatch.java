@@ -3,6 +3,7 @@ package fr.seatech.volley;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Consumer;
 
 /**
  * Simule lezs matchs de volley avec gestion de threads
@@ -21,21 +22,33 @@ public class CMatch implements Runnable {
     private boolean termine;
     private boolean demarre;
 
+    private final Consumer<String> observateurScore;
+
     public CMatch(CEquipe equipe1, CEquipe equipe2) {
-        this(equipe1, equipe2, 50L);
+        this(equipe1, equipe2, 50L, message -> {});
     }
 
     public CMatch(CEquipe equipe1, CEquipe equipe2, long delaiEntrePointsMs) {
+        this(equipe1, equipe2, delaiEntrePointsMs, message -> {});
+    }
+
+    public CMatch(
+            CEquipe equipe1,
+            CEquipe equipe2,
+            long delaiEntrePointsMs,
+            Consumer<String> observateurScore) {
+
         if (equipe1 == null || equipe2 == null || equipe1 == equipe2) {
             throw new IllegalArgumentException("Il faut deux équipes différentes.");
         }
-        if (delaiEntrePointsMs < 0) {
-            throw new IllegalArgumentException("Le délai ne peut pas être négatif.");
+        if (delaiEntrePointsMs < 0 || observateurScore == null) {
+            throw new IllegalArgumentException("Délai ou observateur invalide.");
         }
 
         this.equipe1 = equipe1;
         this.equipe2 = equipe2;
         this.delaiEntrePointsMs = delaiEntrePointsMs;
+        this.observateurScore = observateurScore;
     }
 
     @Override
@@ -69,6 +82,14 @@ public class CMatch implements Runnable {
                     throw new InterruptedException("Match interrompu.");
                 }
                 set.ajouterPoint(equipeQuiMarque);
+                observateurScore.accept(String.format(
+                        "Set %d : %s %d - %d %s",
+                        sets.size(),
+                        equipe1,
+                        set.getScoreEquipe1(),
+                        set.getScoreEquipe2(),
+                        equipe2
+                ));
 
                 if (!set.estTermine() && delaiEntrePointsMs > 0) {
                     Thread.sleep(delaiEntrePointsMs);
@@ -102,12 +123,14 @@ public class CMatch implements Runnable {
         }
 
         termine = true;
-        System.out.printf(
-                "Match terminé : %s gagne %d sets à %d.%n",
+        String resultat = String.format(
+                "Match terminé : %s gagne %d sets à %d.",
                 vainqueur,
                 Math.max(setsGagnesEquipe1, setsGagnesEquipe2),
                 Math.min(setsGagnesEquipe1, setsGagnesEquipe2)
         );
+        System.out.println(resultat);
+        observateurScore.accept(resultat);
     }
 
     public CEquipe getVainqueur() {
