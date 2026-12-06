@@ -16,6 +16,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.JTabbedPane;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
@@ -26,6 +27,7 @@ import javax.swing.SwingUtilities;
 public class CFenetrePrincipale extends JFrame {
     private static final long serialVersionUID = 1L;
     private final JTextArea zoneScores = new JTextArea();
+    private final CArbreTournoi arbreTournoi = new CArbreTournoi();
     private final JButton boutonLancerMatch = new JButton("Lancer un match individuel");
     private final JButton boutonLancerTournoi = new JButton("Lancer un tournoi");
     private final JMenuItem menuMatch = new JMenuItem("Match individuel");
@@ -42,7 +44,10 @@ public class CFenetrePrincipale extends JFrame {
         add(titre, BorderLayout.NORTH);
 
         zoneScores.setEditable(false);
-        add(new JScrollPane(zoneScores), BorderLayout.CENTER);
+        JTabbedPane ongletsCentre = new JTabbedPane();
+        ongletsCentre.addTab("Tableaux du tournoi", arbreTournoi);
+        ongletsCentre.addTab("Journal", new JScrollPane(zoneScores));
+        add(ongletsCentre, BorderLayout.CENTER);
 
         JButton boutonQuitter = new JButton("Quitter");
         JPanel panneauBoutons = new JPanel(new FlowLayout());
@@ -130,6 +135,7 @@ public class CFenetrePrincipale extends JFrame {
 
     private void preparerSimulation() {
         zoneScores.setText("");
+        arbreTournoi.reinitialiser();
         definirCommandesActives(false);
     }
 
@@ -144,6 +150,10 @@ public class CFenetrePrincipale extends JFrame {
         SwingUtilities.invokeLater(() -> {
             zoneScores.append("[" + source + "] " + message + "\n");
             zoneScores.setCaretPosition(zoneScores.getDocument().getLength());
+
+            if (source.equals("Tournoi")) {
+                arbreTournoi.ajouterMessage(message);
+            }
 
             if (source.equals("Match individuel") && message.startsWith("Match terminé")) {
                 definirCommandesActives(true);
