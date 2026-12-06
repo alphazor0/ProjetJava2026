@@ -3,10 +3,15 @@ package fr.seatech.volley;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JMenu;
@@ -15,14 +20,18 @@ import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
 import javax.swing.JTextArea;
 import javax.swing.JTabbedPane;
+import javax.swing.JTable;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.table.DefaultTableModel;
 
 /**
  * Fenêtre principale de l'application de tournoi.
- * Assistance IA : aide pour le choix des fonctions à utiliser pour la gestion de l'interface graphique
+ * Assistance IA : aide pour debugger la gestion de l'interface graphique
  */
 public class CFenetrePrincipale extends JFrame {
     private static final long serialVersionUID = 1L;
@@ -32,29 +41,64 @@ public class CFenetrePrincipale extends JFrame {
     private final JButton boutonLancerTournoi = new JButton("Lancer un tournoi");
     private final JMenuItem menuMatch = new JMenuItem("Match individuel");
     private final JMenuItem menuTournoi = new JMenuItem("Lancer un tournoi");
+    private final JTabbedPane ongletsCentre = new JTabbedPane();
+    private final JComboBox<Integer> choixNombreEquipes =
+            new JComboBox<>(new Integer[] { 4, 8, 16 });
+    private final DefaultTableModel modeleEquipes =
+            new DefaultTableModel(new Object[] { "Nom de l'équipe" }, 0);
+    private final DefaultTableModel modeleClassement = new DefaultTableModel(
+            new Object[] { "Rang", "Équipe", "Matchs gagnés", "Matchs perdus" }, 0) {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+    };
+    private JTable table;
 
     public CFenetrePrincipale() {
         setTitle("Tournoi de volley");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setPreferredSize(new Dimension(900, 600));
-        setLayout(new BorderLayout(8, 8));
+        getContentPane().setLayout(new BorderLayout(8, 8));
         construireMenu();
 
         JLabel titre = new JLabel("Tournoi de volley", SwingConstants.CENTER);
-        add(titre, BorderLayout.NORTH);
+        getContentPane().add(titre, BorderLayout.NORTH);
 
         zoneScores.setEditable(false);
-        JTabbedPane ongletsCentre = new JTabbedPane();
+
+        JPanel Équipes = new JPanel();
+        ongletsCentre.addTab("Équipes", null, Équipes, null);
+        Équipes.setLayout(new BorderLayout(0, 0));
+
+        JPanel panneauChoixEquipes = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        panneauChoixEquipes.add(new JLabel("Nombre d'équipes :"));
+        panneauChoixEquipes.add(choixNombreEquipes);
+        Équipes.add(panneauChoixEquipes, BorderLayout.NORTH);
+
+        JScrollPane scrollPane = new JScrollPane();
+        Équipes.add(scrollPane, BorderLayout.CENTER);
+
+        table = new JTable();
+        table.setModel(modeleEquipes);
+        table.setFillsViewportHeight(true);
+        scrollPane.setViewportView(table);
+        choixNombreEquipes.addActionListener(event -> mettreAJourNombreEquipes());
+        mettreAJourNombreEquipes();
+
         ongletsCentre.addTab("Tableaux du tournoi", arbreTournoi);
+        ongletsCentre.addTab("Classement", new JScrollPane(new JTable(modeleClassement)));
         ongletsCentre.addTab("Journal", new JScrollPane(zoneScores));
-        add(ongletsCentre, BorderLayout.CENTER);
+        getContentPane().add(ongletsCentre, BorderLayout.CENTER);
 
         JButton boutonQuitter = new JButton("Quitter");
         JPanel panneauBoutons = new JPanel(new FlowLayout());
         panneauBoutons.add(boutonLancerMatch);
         panneauBoutons.add(boutonLancerTournoi);
         panneauBoutons.add(boutonQuitter);
-        add(panneauBoutons, BorderLayout.SOUTH);
+        getContentPane().add(panneauBoutons, BorderLayout.SOUTH);
 
         boutonLancerMatch.addActionListener(event -> lancerMatch());
         boutonLancerTournoi.addActionListener(event -> demanderEtLancerTournoi());
@@ -80,49 +124,61 @@ public class CFenetrePrincipale extends JFrame {
     }
 
     private void lancerMatch() {
+        List<CEquipe> equipes;
+        try {
+            equipes = lireEquipes(2);
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(),
+                    "Équipes invalides", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
         preparerSimulation();
-        CEquipe equipeA = new CEquipe("Equipe A");
-        CEquipe equipeB = new CEquipe("Equipe B");
-        CMatch match = new CMatch(equipeA, equipeB, 50L,
+        CMatch match = new CMatch(equipes.get(0), equipes.get(1), 50L,
                 message -> afficherMessage("Match individuel", message));
 
         new Thread(match, "Match individuel").start();
     }
 
     private void demanderEtLancerTournoi() {
-        String saisie = JOptionPane.showInputDialog(
-                this, "Nombre d'équipes (4, 8 ou 16) :", "4");
-        if (saisie == null) {
+        JComboBox<Integer> choixNombre = new JComboBox<>(new Integer[] { 4, 8, 16 });
+        choixNombre.setSelectedItem(choixNombreEquipes.getSelectedItem());
+        JSpinner choixDelai = new JSpinner(new SpinnerNumberModel(50, 0, 2000, 10));
+
+        JPanel parametres = new JPanel(new GridLayout(0, 2, 8, 8));
+        parametres.add(new JLabel("Nombre d'équipes :"));
+        parametres.add(choixNombre);
+        parametres.add(new JLabel("Délai entre les points (ms) :"));
+        parametres.add(choixDelai);
+
+        int choix = JOptionPane.showConfirmDialog(
+                this, parametres, "Paramètres du tournoi",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
+        if (choix != JOptionPane.OK_OPTION) {
             return;
         }
 
-        int nombreEquipes;
+        int nombreEquipes = (Integer) choixNombre.getSelectedItem();
+        choixNombreEquipes.setSelectedItem(nombreEquipes);
+
+        List<CEquipe> equipes;
         try {
-            nombreEquipes = Integer.parseInt(saisie.trim());
-        } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "Saisis 4, 8 ou 16.",
-                    "Nombre invalide", JOptionPane.ERROR_MESSAGE);
+            equipes = lireEquipes(nombreEquipes);
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(),
+                    "Équipes invalides", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
-        if (nombreEquipes != 4 && nombreEquipes != 8 && nombreEquipes != 16) {
-            JOptionPane.showMessageDialog(this, "Le tournoi accepte 4, 8 ou 16 équipes.",
-                    "Nombre invalide", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-
-        List<CEquipe> equipes = new ArrayList<>();
-        for (int i = 1; i <= nombreEquipes; i++) {
-            equipes.add(new CEquipe("Equipe " + i));
-        }
-
+        long delaiEntrePointsMs = ((Number) choixDelai.getValue()).longValue();
         preparerSimulation();
-        CTournoi tournoi = new CTournoi(equipes, 50L,
+        CTournoi tournoi = new CTournoi(equipes, delaiEntrePointsMs,
                 message -> afficherMessage("Tournoi", message));
 
         Thread gestionnaire = new Thread(() -> {
             try {
-                tournoi.jouer();
+                List<CEquipe> classement = tournoi.jouer();
+                SwingUtilities.invokeLater(() -> afficherClassement(classement));
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 afficherMessage("Tournoi", "Simulation interrompue.");
@@ -133,8 +189,53 @@ public class CFenetrePrincipale extends JFrame {
         gestionnaire.start();
     }
 
+    private List<CEquipe> lireEquipes(int nombreEquipes) {
+        if (table.isEditing() && !table.getCellEditor().stopCellEditing()) {
+            throw new IllegalArgumentException("Valide le nom de l'équipe en cours de modification.");
+        }
+
+        List<CEquipe> equipes = new ArrayList<>();
+        Set<String> noms = new HashSet<>();
+        for (int i = 0; i < nombreEquipes; i++) {
+            Object valeur = modeleEquipes.getValueAt(i, 0);
+            String nom = valeur == null ? "" : valeur.toString().trim();
+            if (nom.isEmpty()) {
+                throw new IllegalArgumentException("Le nom d'une équipe ne peut pas être vide.");
+            }
+            if (!noms.add(nom.toLowerCase(Locale.ROOT))) {
+                throw new IllegalArgumentException("Les noms des équipes doivent être distincts.");
+            }
+            equipes.add(new CEquipe(nom));
+        }
+        return equipes;
+    }
+
+    private void mettreAJourNombreEquipes() {
+        int nombreEquipes = (Integer) choixNombreEquipes.getSelectedItem();
+        while (modeleEquipes.getRowCount() < nombreEquipes) {
+            modeleEquipes.addRow(new Object[] { "Equipe " + (modeleEquipes.getRowCount() + 1) });
+        }
+        while (modeleEquipes.getRowCount() > nombreEquipes) {
+            modeleEquipes.removeRow(modeleEquipes.getRowCount() - 1);
+        }
+    }
+
+    private void afficherClassement(List<CEquipe> classement) {
+        modeleClassement.setRowCount(0);
+        for (int i = 0; i < classement.size(); i++) {
+            CEquipe equipe = classement.get(i);
+            modeleClassement.addRow(new Object[] {
+                    i + 1,
+                    equipe.getNom(),
+                    equipe.getMatchsGagnes(),
+                    equipe.getMatchsPerdus()
+            });
+        }
+    }
+
     private void preparerSimulation() {
         zoneScores.setText("");
+        modeleClassement.setRowCount(0);
         arbreTournoi.reinitialiser();
         definirCommandesActives(false);
     }
