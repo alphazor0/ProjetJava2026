@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 class CTournoiTest {
 
+    /** Vérifie le classement complet et le nombre de matchs pour chaque format accepté. */
     @ParameterizedTest
     @ValueSource(ints = { 4, 8, 16 })
     void tournoiClasseToutesLesEquipesEtJoueLeNombreAttenduDeMatchs(int nombreEquipes)
@@ -38,6 +39,7 @@ class CTournoiTest {
         assertEquals(classement, tournoi.getClassementFinal());
     }
 
+    /** Vérifie qu'un tournoi refuse une taille non prise en charge. */
     @Test
     void tournoiRefuseUnNombreDEquipesNonPrisEnCharge() {
         List<CEquipe> equipes = List.of(

@@ -24,14 +24,24 @@ public class CMatch implements Runnable {
 
     private final Consumer<String> observateurScore;
 
+    /** Crée un match avec le délai par défaut et sans observateur de score externe. */
     public CMatch(CEquipe equipe1, CEquipe equipe2) {
         this(equipe1, equipe2, 50L, message -> {});
     }
 
+    /** Crée un match avec un délai choisi et sans observateur de score externe. */
     public CMatch(CEquipe equipe1, CEquipe equipe2, long delaiEntrePointsMs) {
         this(equipe1, equipe2, delaiEntrePointsMs, message -> {});
     }
 
+    /**
+     * Crée un match et configure le délai ainsi que le destinataire des messages de score.
+     * @param equipe1 première équipe
+     * @param equipe2 seconde équipe
+     * @param delaiEntrePointsMs pause entre deux points, en millisecondes
+     * @param observateurScore reçoit les mises à jour du score et le résultat final
+     * @throws IllegalArgumentException si les équipes, le délai ou l'observateur sont invalides
+     */
     public CMatch(
             CEquipe equipe1,
             CEquipe equipe2,
@@ -51,11 +61,13 @@ public class CMatch implements Runnable {
         this.observateurScore = observateurScore;
     }
 
+    /** Point d'entrée ^our le thread  */
     @Override
     public void run() {
         jouer();
     }
 
+    /** Lance une seule fois la simulation  */
     public void jouer() {
         if (demarre) {
             throw new IllegalStateException("Ce match a déjà été lancé.");
@@ -70,6 +82,7 @@ public class CMatch implements Runnable {
         }
     }
 
+    /** Joue les sets successifs, diffuse les scores et enregistre le vainqueur du match. */
     private void simulerMatch() throws InterruptedException {
         while (setsGagnesEquipe1 < 3 && setsGagnesEquipe2 < 3) {
             boolean setDecisif = setsGagnesEquipe1 == 2 && setsGagnesEquipe2 == 2;
@@ -133,14 +146,17 @@ public class CMatch implements Runnable {
         observateurScore.accept(resultat);
     }
 
+    /** @return vainqueur une fois le match terminé, sinon null */
     public CEquipe getVainqueur() {
         return vainqueur;
     }
 
+    /** @return vrai lorsque le match a atteint son résultat final */
     public boolean estTermine() {
         return termine;
     }
 
+    /** @return copie non modifiable de la liste des sets joués */
     public List<CSet> getSets() {
         return List.copyOf(sets);
     }

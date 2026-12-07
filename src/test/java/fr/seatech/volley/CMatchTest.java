@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
  */
 class CMatchTest {
 
+    /** Vérifie la fin du match, ses sets, son vainqueur et les statistiques associées. */
     @Test
     void unMatchSeTermineEtMetAJourLesStatistiques() {
         CEquipe equipeA = new CEquipe("A");
@@ -51,6 +52,7 @@ class CMatchTest {
         }
     }
 
+    /** Vérifie que deux matchs lancés sur des threads se terminent sans rester bloqués. */
     @Test
     void deuxMatchsLancesDansDesThreadsSeTerminantCorrectement()
             throws InterruptedException {

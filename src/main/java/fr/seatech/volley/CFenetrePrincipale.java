@@ -50,6 +50,7 @@ public class CFenetrePrincipale extends JFrame {
             new Object[] { "Rang", "Équipe", "Matchs gagnés", "Matchs perdus" }, 0) {
         private static final long serialVersionUID = 1L;
 
+        /** Rend les cellules du classement non modifiables par l'utilisateur. */
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -57,6 +58,7 @@ public class CFenetrePrincipale extends JFrame {
     };
     private JTable table;
 
+    /** Construit la fenêtre, ses onglets, ses commandes et les actions associées. */
     public CFenetrePrincipale() {
         setTitle("Tournoi de volley");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -108,6 +110,7 @@ public class CFenetrePrincipale extends JFrame {
         setLocationRelativeTo(null);
     }
 
+    /** Crée le menu Simulation et relie ses éléments aux commandes de la fenêtre. */
     private void construireMenu() {
         JMenu menu = new JMenu("Simulation");
         menuMatch.addActionListener(event -> lancerMatch());
@@ -123,6 +126,7 @@ public class CFenetrePrincipale extends JFrame {
         setJMenuBar(barre);
     }
 
+    /** Valide les deux équipes puis démarre leur match dans un thread séparé. */
     private void lancerMatch() {
         List<CEquipe> equipes;
         try {
@@ -140,6 +144,7 @@ public class CFenetrePrincipale extends JFrame {
         new Thread(match, "Match individuel").start();
     }
 
+    /** Demande les paramètres, valide les équipes puis lance le tournoi en arrière-plan. */
     private void demanderEtLancerTournoi() {
         JComboBox<Integer> choixNombre = new JComboBox<>(new Integer[] { 4, 8, 16 });
         choixNombre.setSelectedItem(choixNombreEquipes.getSelectedItem());
@@ -189,6 +194,7 @@ public class CFenetrePrincipale extends JFrame {
         gestionnaire.start();
     }
 
+    /** Lit les noms demandés, les valide et crée les objets équipe. */
     private List<CEquipe> lireEquipes(int nombreEquipes) {
         if (table.isEditing() && !table.getCellEditor().stopCellEditing()) {
             throw new IllegalArgumentException("Valide le nom de l'équipe en cours de modification.");
@@ -210,6 +216,7 @@ public class CFenetrePrincipale extends JFrame {
         return equipes;
     }
 
+    /** Ajuste le nombre de lignes du tableau selon le format sélectionné. */
     private void mettreAJourNombreEquipes() {
         int nombreEquipes = (Integer) choixNombreEquipes.getSelectedItem();
         while (modeleEquipes.getRowCount() < nombreEquipes) {
@@ -220,6 +227,7 @@ public class CFenetrePrincipale extends JFrame {
         }
     }
 
+    /** Remplit le tableau de classement final avec les équipes et leurs statistiques. */
     private void afficherClassement(List<CEquipe> classement) {
         modeleClassement.setRowCount(0);
         for (int i = 0; i < classement.size(); i++) {
@@ -233,6 +241,7 @@ public class CFenetrePrincipale extends JFrame {
         }
     }
 
+    /** Efface les résultats précédents et désactive les commandes pendant la simulation. */
     private void preparerSimulation() {
         zoneScores.setText("");
         modeleClassement.setRowCount(0);
@@ -240,6 +249,7 @@ public class CFenetrePrincipale extends JFrame {
         definirCommandesActives(false);
     }
 
+    /** Active ou désactive les boutons et les entrées de menu de lancement. */
     private void definirCommandesActives(boolean actives) {
         boutonLancerMatch.setEnabled(actives);
         boutonLancerTournoi.setEnabled(actives);
@@ -247,6 +257,7 @@ public class CFenetrePrincipale extends JFrame {
         menuTournoi.setEnabled(actives);
     }
 
+    /** Ajoute un message au journal et transmet les résultats du tournoi à la vue graphique sur l'EDT. */
     private void afficherMessage(String source, String message) {
         SwingUtilities.invokeLater(() -> {
             zoneScores.append("[" + source + "] " + message + "\n");

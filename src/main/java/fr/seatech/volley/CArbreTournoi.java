@@ -42,6 +42,7 @@ public class CArbreTournoi extends JPanel {
     private final ZoneTableau finales = new ZoneTableau();
     private final Map<String, CarteMatch> cartes = new LinkedHashMap<>();
 
+    /** Construit les onglets des tableaux et le bandeau du vainqueur final. */
     public CArbreTournoi() {
         super(new BorderLayout());
         tableaux.addTab("Tableau principal", principal.panneauDefilant());
@@ -57,6 +58,7 @@ public class CArbreTournoi extends JPanel {
         reinitialiser();
     }
 
+    /** Efface les anciennes cartes et remet les tableaux à leur état initial. */
     public void reinitialiser() {
         bandeauVainqueur.setText("Vainqueur du tournoi : en attente");
         cartes.clear();
@@ -66,6 +68,7 @@ public class CArbreTournoi extends JPanel {
         tableaux.setSelectedIndex(0);
     }
 
+    /** Interprète un message de tournoi pour mettre à jour le champion ou les cartes de match. */
     public void ajouterMessage(String message) {
         if (message.startsWith("1. ")) {
             bandeauVainqueur.setText("CHAMPION DU TOURNOI : " + message.substring(3));
@@ -115,6 +118,7 @@ public class CArbreTournoi extends JPanel {
         }
     }
 
+    /** Choisit le panneau correspondant au tableau principal, secondaire ou aux finales. */
     private ZoneTableau zonePour(String phase) {
         if (phase.startsWith("Tableau principal")) {
             return principal;
@@ -125,6 +129,7 @@ public class CArbreTournoi extends JPanel {
         return finales;
     }
 
+    /** Gère le panneau défilant, les colonnes et les cartes d'un tableau. */
     private static class ZoneTableau {
         private final CanevasTableau colonnes = new CanevasTableau();
         private final Map<String, ColonneTableau> colonnesParPhase = new LinkedHashMap<>();
@@ -135,6 +140,7 @@ public class CArbreTournoi extends JPanel {
                 JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
 
+        /** Initialise la zone défilante et son message affiché avant le tournoi. */
         private ZoneTableau() {
             colonnes.setBackground(new Color(242, 245, 249));
             colonnes.add(messageVide);
@@ -142,10 +148,12 @@ public class CArbreTournoi extends JPanel {
             defilant.getVerticalScrollBar().setUnitIncrement(18);
         }
 
+        /** @return panneau avec barres de défilement contenant les cartes du tableau */
         private JScrollPane panneauDefilant() {
             return defilant;
         }
 
+        /** Ajoute la carte à sa colonne et relie son match précédent si une équipe progresse. */
         private void ajouterCarte(String phase, CarteMatch carte) {
             if (colonnesParPhase.isEmpty()) {
                 colonnes.remove(messageVide);
@@ -175,6 +183,7 @@ public class CArbreTournoi extends JPanel {
             colonnes.repaint();
         }
 
+        /** Supprime les colonnes et les liens puis réaffiche le message vide. */
         private void reinitialiser() {
             colonnes.removeAll();
             colonnes.effacerLiens();
@@ -185,10 +194,12 @@ public class CArbreTournoi extends JPanel {
         }
     }
 
+    /** Affiche verticalement les cartes d'une phase du tournoi. */
     private static class ColonneTableau extends JPanel {
         private static final long serialVersionUID = 1L;
         private final java.util.List<CarteMatch> cartes = new java.util.ArrayList<>();
 
+        /** Crée une colonne verticale pour les matchs d'une phase. */
         private ColonneTableau(String phase) {
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
             setBackground(new Color(242, 245, 249));
@@ -196,6 +207,7 @@ public class CArbreTournoi extends JPanel {
             setPreferredSize(new Dimension(250, 460));
         }
 
+        /** Ajoute une carte de match et ajuste la hauteur de la colonne. */
         private void ajouter(CarteMatch carte) {
             carte.setAlignmentX(LEFT_ALIGNMENT);
             cartes.add(carte);
@@ -206,22 +218,30 @@ public class CArbreTournoi extends JPanel {
         }
     }
 
+    /** Dessine les colonnes de matchs et les liens de progression entre elles. */
     private static class CanevasTableau extends JPanel {
         private static final long serialVersionUID = 1L;
         private final java.util.List<Lien> liens = new java.util.ArrayList<>();
 
+        /** Prépare la surface sur laquelle sont dessinées les colonnes et les liens. */
         private CanevasTableau() {
             super(new FlowLayout(FlowLayout.LEFT, 38, 18));
         }
 
+        /** Mémorise le lien entre un match et celui auquel son vainqueur accède. */
         private void ajouterLien(CarteMatch source, CarteMatch destination) {
             liens.add(new Lien(source, destination));
         }
 
+        /** Efface les liens de progression dessinés entre les colonnes. */
         private void effacerLiens() {
             liens.clear();
         }
+        
 
+        
+        
+        /** Dessine les liens de progression après avoir affiché le fond du canevas. */
         @Override
         protected void paintComponent(java.awt.Graphics graphics) {
             super.paintComponent(graphics);
@@ -251,9 +271,11 @@ public class CArbreTournoi extends JPanel {
         }
     }
 
+    /** Représente une connexion graphique entre deux cartes de match. */
     private record Lien(CarteMatch source, CarteMatch destination) {
     }
 
+    /** Affiche les équipes, le score en cours et le résultat final d'un match. */
     private static class CarteMatch extends JPanel {
         private static final long serialVersionUID = 1L;
         private final String phase;
@@ -272,6 +294,7 @@ public class CArbreTournoi extends JPanel {
         private boolean terminee;
         private String vainqueur;
 
+        /** Crée la carte affichant la phase, les deux équipes et leurs scores. */
         private CarteMatch(String phase, String equipe1, String equipe2) {
             super(new GridLayout(0, 1, 3, 3));
             this.phase = phase;
@@ -292,6 +315,7 @@ public class CArbreTournoi extends JPanel {
             add(ligneEquipe(nomEquipe2, scoreEquipe2));
         }
 
+        /** Assemble le nom et le score d'une équipe sur une ligne de la carte. */
         private JPanel ligneEquipe(JLabel nom, JLabel score) {
             JPanel ligne = new JPanel(new BorderLayout(8, 0));
             ligne.setBackground(Color.WHITE);
@@ -301,6 +325,7 @@ public class CArbreTournoi extends JPanel {
             return ligne;
         }
 
+        /** Met à jour les points du set courant et le nombre de sets gagnés. */
         private void mettreAJourScore(int set, int points1, int points2) {
             if (numeroSet > 0 && set > numeroSet) {
                 if (pointsEquipe1 > pointsEquipe2) {
@@ -317,10 +342,12 @@ public class CArbreTournoi extends JPanel {
             scoreEquipe2.setText(setsEquipe2 + " sets  |  " + points2 + " pts");
         }
 
+        /** @return vrai si le nom correspond à l'une des deux équipes de la carte */
         private boolean contient(String equipe) {
             return equipe1.equals(equipe) || equipe2.equals(equipe);
         }
 
+        /** Affiche le résultat final du match et met visuellement le vainqueur en évidence. */
         private void terminer(String vainqueur, int setsGagnes, int setsPerdus) {
             terminee = true;
             this.vainqueur = vainqueur;

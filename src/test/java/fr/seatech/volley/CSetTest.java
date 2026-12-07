@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
  */
 class CSetTest {
 
+    /** Vérifie qu'un set classique s'arrête à 25 points avec deux points d'écart. */
     @Test
     void setClassiqueSeTermineA25AvecDeuxPointsDEcart() {
         CEquipe equipeA = new CEquipe("A");
@@ -30,6 +31,7 @@ class CSetTest {
         assertSame(equipeA, set.getVainqueur());
     }
 
+    /** Vérifie que le set continue à égalité et s'arrête après deux points d'écart. */
     @Test
     void setClassiqueContinueTantQueDeuxPointsDEcartManquent() {
         CEquipe equipeA = new CEquipe("A");
@@ -53,6 +55,7 @@ class CSetTest {
         assertSame(equipeA, set.getVainqueur());
     }
 
+    /** Vérifie le seuil de 15 points appliqué au set décisif. */
     @Test
     void setDecisifSeTermineA15AvecDeuxPointsDEcart() {
         CEquipe equipeA = new CEquipe("A");

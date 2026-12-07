@@ -21,6 +21,13 @@ public class CTournoi {
     private int nombreMatchsJoues;
     private List<CEquipe> classementFinal = List.of();
 
+    /**
+     * Prépare un tournoi et vérifie le format, les équipes et les paramètres de simulation.
+     * @param equipes équipes inscrites au tournoi
+     * @param delaiEntrePointsMs pause entre les points des matchs
+     * @param observateur reçoit les événements et les résultats du tournoi
+     * @throws IllegalArgumentException si les paramètres sont invalides ou une équipe est dupliquée
+     */
     public CTournoi(List<CEquipe> equipes, long delaiEntrePointsMs,
             Consumer<String> observateur) {
         if (equipes == null || !(equipes.size() == 4 || equipes.size() == 8
@@ -43,7 +50,7 @@ public class CTournoi {
 
     /**
      * Joue le tableau principal, le tableau secondaire et la finale.
-     * Cette méthode attend la fin de chaque phase ; l'interface doit l'appeler en
+     * Cette méthode attend la fin de chaque phase  l'interface doit l'appeler en
      * arrière-plan.
      *
      * @return classement final, du premier au dernier
@@ -60,6 +67,7 @@ public class CTournoi {
         return classementFinal;
     }
 
+    /** Fait progresser les tableaux principal et secondaire jusqu'à leurs deux champions */
     private ResultatTableaux jouerTableaux() throws InterruptedException {
         List<CEquipe> tableauPrincipal = new ArrayList<>(equipes);
         List<CEquipe> tableauSecondaire = new ArrayList<>();
@@ -94,6 +102,7 @@ public class CTournoi {
                 tableauPrincipal.get(0), tableauSecondaire.get(0), elimineesParPhase);
     }
 
+    /** Fait entrer les perdants du principal dans le secondaire et joue leur tour */
     private ResultatProgression jouerTourSecondaire(
             List<CEquipe> perdantsPrincipal,
             List<CEquipe> tableauSecondaire,
@@ -118,6 +127,7 @@ public class CTournoi {
                 secondaire.gagnants(), List.of(secondaire.perdants()), numeroTourSecondaire + 1);
     }
 
+    /** Réduit le tableau secondaire au nombre d'équipes nécessaire pour le tour suivant */
     private ResultatProgression reduireTableauSecondaire(
             List<CEquipe> tableauPrincipal,
             List<CEquipe> tableauSecondaire,
@@ -137,6 +147,7 @@ public class CTournoi {
                 tableauSecondaire, List.of(equipesEliminees), numeroTourSecondaire);
     }
 
+    /** Joue la finale et organise une revanche si le champion du secondaire gagne la première */
     private ResultatFinal jouerGrandeFinale(
             CEquipe championTableauPrincipal,
             CEquipe championTableauSecondaire) throws InterruptedException {
@@ -158,6 +169,7 @@ public class CTournoi {
         return new ResultatFinal(champion, finaliste);
     }
 
+    /** Assemble le classement final à partir de la finale et des éliminations successives */
     private List<CEquipe> construireClassementFinal(
             ResultatFinal finale,
             List<List<CEquipe>> elimineesParPhase) {
@@ -170,6 +182,7 @@ public class CTournoi {
         return List.copyOf(resultat);
     }
 
+    /** Envoie le classement final puis le message de fin à l'observateur */
     private void publierClassementFinal() {
         for (int i = 0; i < classementFinal.size(); i++) {
             observateur.accept((i + 1) + ". " + classementFinal.get(i));
@@ -178,20 +191,24 @@ public class CTournoi {
     }
 
 
+    /** Conserve les champions des deux tableaux et les équipes éliminées à chaque phase */
     private record ResultatTableaux(
             CEquipe championPrincipal,
             CEquipe championSecondaire,
             List<List<CEquipe>> elimineesParPhase) {
     }
 
+    /** Regroupe l'état du tableau secondaire et le numéro du prochain tour */
     private record ResultatProgression(
             List<CEquipe> gagnants,
             List<List<CEquipe>> eliminees,
             int prochainNumeroTour) {
     }
 
+    /** Contient les deux équipes issues de la grande finale */
     private record ResultatFinal(CEquipe champion, CEquipe finaliste) {
     }
+    /** FEfectue l'appariement des équipes, exécute les matchs en parallèle et sépare gagnants et perdants */
     private ResultatManche jouerManche(List<CEquipe> participantes, String phase)
             throws InterruptedException {
         if (participantes.size() < 2 || participantes.size() % 2 != 0) {
@@ -227,17 +244,21 @@ public class CTournoi {
         return new ResultatManche(gagnants, perdants);
     }
 
+    /** @return nombre total de matchs exécutés  */
     public int getNombreMatchsJoues() {
         return nombreMatchsJoues;
     }
 
+    /** @return classement final ou liste vide tant que le tournoi n'est pas fini */
     public List<CEquipe> getClassementFinal() {
         return classementFinal;
     }
 
+    /** Relie un match aux deux équipes appariées pour récupérer son résultat */
     private record Rencontre(CEquipe equipe1, CEquipe equipe2, CMatch match) {
     }
 
+    /** Sépare les gagnants et les perdants d'une phase du tableau */
     private record ResultatManche(List<CEquipe> gagnants, List<CEquipe> perdants) {
     }
 }

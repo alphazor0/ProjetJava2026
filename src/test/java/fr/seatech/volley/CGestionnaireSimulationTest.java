@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
  */
 class CGestionnaireSimulationTest {
 
+    /** Vérifie que le gestionnaire attend la fin de chaque match de la phase. */
     @Test
     void executeTousLesMatchsDeLaListeEtAttendLeurFin() throws InterruptedException {
         List<CMatch> matchs = List.of(

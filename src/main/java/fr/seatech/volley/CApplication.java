@@ -9,6 +9,7 @@ package fr.seatech.volley;
  * Point d'entrée pour la simulation
  */
 public class CApplication {
+    /** Crée et affiche la fenêtre principale sur l'Event Dispatch Thread de Swing. */
 	public static void main(String[] args) {
 	    javax.swing.SwingUtilities.invokeLater(() -> {
 	        CFenetrePrincipale fenetre = new CFenetrePrincipale();
